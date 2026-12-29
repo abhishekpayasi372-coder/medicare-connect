@@ -1,5 +1,12 @@
 name = input("Patient ka naam: ")
-age = int(input("Umar: "))
+
+while True:
+    try:
+        age = int(input("Umar: "))
+        break
+    except ValueError:
+        print("Sirf number likho, jaise 25")
+
 print("Welcome", name, "- Apple Hospital")
 
 if age < 18:
