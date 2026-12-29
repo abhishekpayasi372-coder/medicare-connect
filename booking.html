@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>MediCare - Book Appointment</title>
+  <style>
+  body { font-family: Arial, sans-serif; background: #eef5fb; padding: 20px; }
+  h1 { color: #3393e7; text-align: center; }
+  form { background: white; max-width: 320px; margin: auto; padding: 20px; border-radius: 10px; }
+  input { width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box; }
+  button { width: 100%; padding: 10px; background: #0b5394; color: white; border: none; border-radius: 5px; }
+  #message { text-align: center; font-weight: bold; }
+</style>
+</head>
+<body>
+  <h1>Appointment Book Karo</h1>
+
+  <form id="bookingForm" novalidate>
+    <p>Naam: <input id="name"></p>
+    <p>Age: <input id="age" type="number"></p>
+    <p>Mobile: <input id="phone"></p>
+    <p>Date: <input id="date" type="date"></p>
+    <button type="submit">Book</button>
+  </form>
+
+  <p id="message"></p>
+
+  <script>
+    const form = document.getElementById("bookingForm");
+    const message = document.getElementById("message");
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault(); // page reload hone se roko
+
+      const name = document.getElementById("name").value.trim();
+      const age = document.getElementById("age").value;
+      const phone = document.getElementById("phone").value.trim();
+      const date = document.getElementById("date").value;
+      const today = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD
+
+      if (name === "") {
+        message.textContent = "Naam likho";
+      } else if (age === "" || age < 0 || age > 120) {
+        message.textContent = "Umar 0 se 120 ke beech likho";
+      } else if (!/^[0-9]{10}$/.test(phone)) {
+        message.textContent = "Mobile number 10 digit ka hona chahiye";
+      } else if (date === "" || date < today) {
+        message.textContent = "Aaj ya aage ki date chuno";
+      } else {
+        message.textContent = "Demo booking ho gayi, " + name + "! Date: " + date;
+message.style.color = "green";
+form.reset();      }
+    });
+  </script>
+</body>
+</html>
