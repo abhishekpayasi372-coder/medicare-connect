@@ -1,7 +1,9 @@
 import os
+from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import URL, create_engine, select
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
@@ -9,7 +11,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 load_dotenv()
 
 url = URL.create(
-        "postgresql+pg8000",
+    "postgresql+pg8000",
     username="postgres",
     password=os.getenv("DB_PASSWORD"),
     host="localhost",
@@ -32,14 +34,9 @@ class PatientRow(Base):
     phone: Mapped[str]
 
 
-Base.metadata.create_all(engine)  # table na ho to bana do
+Base.metadata.create_all(engine)
 
 app = FastAPI(title="MediCare Connect")
-
-doctors = [
-    {"id": 1, "name": "Dr. Test Sharma", "department": "Cardiology"},
-    {"id": 2, "name": "Dr. Demo Verma", "department": "Orthopedic"},
-]
 
 
 class Patient(BaseModel):
@@ -50,9 +47,17 @@ class Patient(BaseModel):
     phone: str = Field(pattern=r"^[0-9]{10}$")
 
 
+@app.get("/book")
+def booking_page():
+    return FileResponse(Path(__file__).parent / "booking.html")
+
+
 @app.get("/doctors")
 def get_doctors():
-    return doctors
+    return [
+        {"id": 1, "name": "Dr. Test Sharma", "department": "Cardiology"},
+        {"id": 2, "name": "Dr. Demo Verma", "department": "Orthopedic"},
+    ]
 
 
 @app.post("/patients", status_code=201)
