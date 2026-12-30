@@ -2,7 +2,7 @@ name = input("Patient ka naam: ")
 
 while True:
     try:
-        age = int(input("Umar: "))
+        age = int(input("Age: "))
         break
     except ValueError:
         print("Sirf number likho, jaise 25")
