@@ -7,7 +7,7 @@
     body { font-family: Arial, sans-serif; background: #eef5fb; padding: 20px; }
     h1 { color: #0b5394; text-align: center; }
     form { background: white; max-width: 320px; margin: auto; padding: 20px; border-radius: 10px; }
-    input { width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box; }
+    input, select { width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box; }
     button { width: 100%; padding: 10px; background: #0b5394; color: white; border: none; border-radius: 5px; }
     #message { text-align: center; font-weight: bold; }
   </style>
@@ -19,54 +19,76 @@
     <p>Naam: <input id="name"></p>
     <p>Umar: <input id="age" type="number"></p>
     <p>Mobile: <input id="phone"></p>
+    <p>Doctor: <select id="doctor"></select></p>
     <p>Date: <input id="date" type="date"></p>
+    <p>Time: <select id="time"></select></p>
     <button type="submit">Book</button>
   </form>
 
   <p id="message"></p>
 
   <script>
-    const form = document.getElementById("bookingForm");
-    const message = document.getElementById("message");
+    const get = (id) => document.getElementById(id);
+    let saved = null; // same patient dobara save na ho
 
-    form.addEventListener("submit", async function (event) {
+    // Time slots: 10:00 se 16:30
+    for (let h = 10; h <= 16; h++) {
+      for (const m of ["00", "30"]) {
+        get("time").add(new Option(h + ":" + m));
+      }
+    }
+
+    // Doctors server se lao
+    fetch("/doctors")
+      .then((res) => res.json())
+      .then((list) => list.forEach((d) =>
+        get("doctor").add(new Option(d.name + " - " + d.department, d.id))));
+
+    function show(text, color = "red") {
+      get("message").textContent = text;
+      get("message").style.color = color;
+    }
+
+    function post(url, data) {
+      return fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+      });
+    }
+
+    get("bookingForm").addEventListener("submit", async (event) => {
       event.preventDefault();
 
-      const name = document.getElementById("name").value.trim();
-      const age = document.getElementById("age").value;
-      const phone = document.getElementById("phone").value.trim();
-      const date = document.getElementById("date").value;
-      const today = new Date().toLocaleDateString("en-CA");
+      const name = get("name").value.trim();
+      const age = get("age").value;
+      const phone = get("phone").value.trim();
+      const date = get("date").value;
 
-      message.style.color = "red";
+      if (name === "") return show("Naam likho");
+      if (age === "" || age < 0 || age > 120) return show("Umar 0 se 120 ke beech likho");
+      if (!/^[0-9]{10}$/.test(phone)) return show("Mobile number 10 digit ka hona chahiye");
+      if (date === "") return show("Date chuno");
 
-      if (name === "") {
-        message.textContent = "Naam likho";
-      } else if (age === "" || age < 0 || age > 120) {
-        message.textContent = "Umar 0 se 120 ke beech likho";
-      } else if (!/^[0-9]{10}$/.test(phone)) {
-        message.textContent = "Mobile number 10 digit ka hona chahiye";
-      } else if (date === "" || date < today) {
-        message.textContent = "Aaj ya aage ki date chuno";
-      } else {
-        try {
-          const response = await fetch("/patients", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name: name, age: Number(age), phone: phone })
-          });
-
-          if (response.ok) {
-            const patient = await response.json();
-            message.style.color = "green";
-            message.textContent = "Patient save ho gaya! ID: " + patient.id;
-            form.reset();
-          } else {
-            message.textContent = "Server ne data reject kiya";
-          }
-        } catch (error) {
-          message.textContent = "Server band hai";
+      try {
+        const key = name + age + phone;
+        if (!saved || saved.key !== key) {
+          const res = await post("/patients", { name, age: Number(age), phone });
+          if (!res.ok) return show("Patient data galat hai");
+          saved = { key, id: (await res.json()).id };
         }
+
+        const res = await post("/appointments", {
+          patient_id: saved.id,
+          doctor_id: Number(get("doctor").value),
+          start_time: date + "T" + get("time").value + ":00+05:30"
+        });
+        const data = await res.json();
+
+        if (res.ok) show("Appointment book ho gayi! ID: " + data.id, "green");
+        else show(data.detail);
+      } catch (error) {
+        show("Server se connect nahi hua");
       }
     });
   </script>
