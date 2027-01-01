@@ -1,17 +1,19 @@
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException
-from auth import require_role, router as auth_router
 from fastapi.responses import FileResponse
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 from sqlalchemy import URL, DateTime, ForeignKey, Index, create_engine, select, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
+from auth import require_role, router as auth_router
+
 load_dotenv()
+IST = timezone(timedelta(hours=5, minutes=30))
 
 url = URL.create(
     "postgresql+pg8000",
@@ -103,6 +105,32 @@ def get_patients():
         ]
 
 
+@app.get("/patients/{patient_id}")
+def get_patient(
+    patient_id: int,
+    user=Depends(require_role("patient", "admin", "receptionist")),
+):
+    with Session(engine) as session:
+        patient = session.get(PatientRow, patient_id)
+        if patient is None:
+            raise HTTPException(404, "Patient nahi mila")
+        if user["role"] == "patient" and patient.phone != user["sub"]:
+            raise HTTPException(403, "Ye aapka record nahi hai")
+
+        rows = session.scalars(
+            select(AppointmentRow).where(AppointmentRow.patient_id == patient.id)
+        ).all()
+        return {
+            "id": patient.id,
+            "name": patient.name,
+            "appointments": [
+                {"doctor_id": a.doctor_id,
+                 "time_ist": a.start_time.astimezone(IST).isoformat()}
+                for a in rows
+            ],
+        }
+
+
 @app.post("/appointments", status_code=201)
 def book_appointment(data: Appointment):
     start = data.start_time.astimezone(timezone.utc)
@@ -122,7 +150,7 @@ def book_appointment(data: Appointment):
         try:
             session.commit()
         except DBAPIError as e:
-            if "23505" in str(e.orig):  # duplicate slot
+            if "23505" in str(e.orig):
                 raise HTTPException(409, "Ye slot pehle se book hai")
             raise
 
