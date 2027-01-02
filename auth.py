@@ -12,7 +12,8 @@ load_dotenv()
 SECRET = os.environ["JWT_SECRET"]
 
 # Dummy staff numbers. Baaki sab patient
-STAFF = {"9000000001": "admin", "9000000002": "receptionist"}
+STAFF = {"9000000001": "admin", "9000000002": "receptionist",
+         "9000000003": "doctor", "9000000004": "doctor"}
 otps = {}
 router = APIRouter()
 
